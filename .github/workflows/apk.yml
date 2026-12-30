@@ -3,6 +3,7 @@ on: [push, workflow_dispatch]
 jobs:
   build:
     runs-on: ubuntu-latest
+    permissions: {contents: write}
     steps:
       - run: sudo rm -rf /usr/share/dotnet /opt/ghc /opt/hostedtoolcache/CodeQL /usr/local/share/boost
       - uses: actions/checkout@v5
@@ -24,10 +25,17 @@ jobs:
           KEY_PASS: ${{ secrets.KEY_PASS }}
         run: |
           python3 ../patch.py
+          python3 ../v2.py
           printf 'APP_ID = %s\nAPP_HASH = "%s"\nMAPS_V2_API = none\nSIGNING_KEY_PASSWORD = %s\nSIGNING_KEY_ALIAS = tm\nSIGNING_KEY_STORE_PASSWORD = %s\n' "$API_ID" "$API_HASH" "$KEY_PASS" "$KEY_PASS" > API_KEYS
           echo "$KEY_B64" | base64 -d > TMessagesProj/config/exteraGram.jks
-          ./gradlew :TMessagesProj:assembleFullArm64Debug -PAPP_PACKAGE=app.telemorfy.client
+          echo 'tasks.configureEach { if (name.startsWith("uploadCrashlytics")) enabled = false }' >> TMessagesProj/build.gradle
+          ./gradlew :TMessagesProj:assembleFullArm64Release -PAPP_PACKAGE=app.telemorfy.client
       - uses: actions/upload-artifact@v6
         with:
           name: telemorfy
           path: x/TMessagesProj/build/outputs/apk/**/*.apk
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp "$(find x/TMessagesProj/build/outputs/apk -name '*.apk' | head -1)" telemorfy.apk
+          gh release create "v$GITHUB_RUN_NUMBER" telemorfy.apk x/*.attheme --title telemorfy --notes "Based on exteraGram: https://github.com/exteraSquad/exteraGram"
