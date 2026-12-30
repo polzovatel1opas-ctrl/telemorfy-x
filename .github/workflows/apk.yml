@@ -1,0 +1,33 @@
+name: apk
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - run: sudo rm -rf /usr/share/dotnet /opt/ghc /opt/hostedtoolcache/CodeQL /usr/local/share/boost
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with: {distribution: temurin, java-version: 17}
+      - uses: actions/setup-python@v6
+        with: {python-version: '3.11'}
+      - run: |
+          M="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          yes | $M --licenses >/dev/null
+          V=$($M --list 2>/dev/null | grep -oE 'cmake;4\.[0-9.]+' | sort -V | tail -1)
+          $M "platforms;android-36" "build-tools;36.0.0" "ndk;29.0.14206865" "$V"
+      - run: git clone --depth 1 --recursive --shallow-submodules https://github.com/exteraSquad/exteraGram.git x
+      - working-directory: x
+        env:
+          API_ID: ${{ secrets.API_ID }}
+          API_HASH: ${{ secrets.API_HASH }}
+          KEY_B64: ${{ secrets.KEY_B64 }}
+          KEY_PASS: ${{ secrets.KEY_PASS }}
+        run: |
+          python3 ../patch.py
+          printf 'APP_ID = %s\nAPP_HASH = "%s"\nMAPS_V2_API = none\nSIGNING_KEY_PASSWORD = %s\nSIGNING_KEY_ALIAS = tm\nSIGNING_KEY_STORE_PASSWORD = %s\n' "$API_ID" "$API_HASH" "$KEY_PASS" "$KEY_PASS" > API_KEYS
+          echo "$KEY_B64" | base64 -d > TMessagesProj/config/exteraGram.jks
+          ./gradlew :TMessagesProj:assembleFullArm64Debug -PAPP_PACKAGE=app.telemorfy.client
+      - uses: actions/upload-artifact@v6
+        with:
+          name: telemorfy
+          path: x/TMessagesProj/build/outputs/apk/**/*.apk
