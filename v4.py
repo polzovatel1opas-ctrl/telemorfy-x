@@ -18,7 +18,6 @@ sub(m, "public class Morfy {\n", '''public class Morfy {
         start(a);
     }
 ''')
-sub(m, "SharedConfig.proxyList.add(new SharedConfig.ProxyInfo(s));", "SharedConfig.addProxy(new SharedConfig.ProxyInfo(s));")
 
 code = r'''package org.telegram.messenger;
 import android.widget.*;
@@ -203,3 +202,14 @@ public class MorfyActivity extends android.app.Activity {
 }
 '''
 (P / "MorfyActivity.java").write_text(code.replace("@REPO@", os.environ["GITHUB_REPOSITORY"]))
+
+# tm5: название и текст обновления
+import re
+for f in Path("TMessagesProj/src/main/res").glob("values*/*.xml"):
+    s = f.read_text()
+    n = re.sub(r'(<(?:string|item)\b[^>]*>)([^<]*)',
+        lambda x: x[1] + re.sub(r'(?<![/@\w.])exteraGram(?![\w/]|\.\w)', 'telemorfy', x[2]), s)
+    if n != s:
+        f.write_text(n)
+sub(m, '.setTitle("Вышло обновление telemorfy")',
+    '.setTitle("Вышло обновление telemorfy")\n                        .setMessage("Вышла новая версия")')
