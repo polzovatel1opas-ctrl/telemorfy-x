@@ -1,5 +1,8 @@
 name: apk
 on: [push, workflow_dispatch]
+env:
+  GITHUB_TOKEN: ${{ github.token }}
+
 jobs:
   build:
     runs-on: ubuntu-latest
