@@ -34,6 +34,8 @@ jobs:
           python3 ../v6.py
           python3 ../v7.py
           python3 ../v8.py
+          python3 ../v9.py
+          python3 ../v10.py
           printf 'APP_ID = %s\nAPP_HASH = "%s"\nMAPS_V2_API = none\nSIGNING_KEY_PASSWORD = %s\nSIGNING_KEY_ALIAS = tm\nSIGNING_KEY_STORE_PASSWORD = %s\n' "$API_ID" "$API_HASH" "$KEY_PASS" "$KEY_PASS" > API_KEYS
           echo "$KEY_B64" | base64 -d > TMessagesProj/config/exteraGram.jks
           echo 'tasks.configureEach { if (name.startsWith("uploadCrashlytics")) enabled = false }' >> TMessagesProj/build.gradle
