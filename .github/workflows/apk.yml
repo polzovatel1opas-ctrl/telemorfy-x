@@ -19,7 +19,7 @@ jobs:
           yes | $M --licenses >/dev/null
           V=$($M --list 2>/dev/null | grep -oE 'cmake;4\.[0-9.]+' | sort -V | tail -1)
           $M "platforms;android-36" "build-tools;36.0.0" "ndk;29.0.14206865" "$V"
-      - run: git clone --depth 1 --recursive --shallow-submodules https://github.com/exteraSquad/exteraGram.git x
+      - run: git init -q x && git -C x fetch -q --depth 1 https://github.com/exteraSquad/exteraGram.git b4d852f48f2734a0bee1a74a0939be621612262a && git -C x checkout -q FETCH_HEAD && git -C x submodule update -q --init --recursive --depth 1
       - working-directory: x
         env:
           API_ID: ${{ secrets.API_ID }}
